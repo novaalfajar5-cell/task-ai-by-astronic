@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task AI Admin</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #faf6ef; color: #2b2620; min-height: 100vh;
+  }
+  header {
+    background: #fff; border-bottom: 1px solid #eadfce;
+    padding: 16px 20px; display: flex; align-items: center; gap: 12px;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .logo { font-size: 26px; line-height: 1; }
+  header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  header p { font-size: 13px; color: #8a7f72; margin-top: 2px; }
+  .spacer { flex: 1; }
+  .pill {
+    font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+    background: #fdf0e7; color: #c25e3a; border: 1px solid #f3d9c8;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+  .card {
+    background: #fff; border: 1px solid #eadfce; border-radius: 14px;
+    padding: 20px; margin-bottom: 14px;
+  }
+  h2 { font-size: 17px; margin-bottom: 6px; }
+  .muted { color: #8a7f72; font-size: 14px; line-height: 1.5; }
+  input[type="password"], input[type="text"] {
+    width: 100%; padding: 12px 14px; font-size: 16px; border-radius: 10px;
+    border: 1px solid #d9cdbd; background: #fff; color: #2b2620; margin: 12px 0;
+  }
+  input:focus { outline: 2px solid #e8835a; outline-offset: 0; border-color: #e8835a; }
+  button {
+    font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+    border: none; border-radius: 10px; padding: 11px 18px;
+    background: #e8835a; color: #fff;
+  }
+  button:hover { background: #d96f45; }
+  button:disabled { opacity: .55; cursor: default; }
+  button.ghost { background: #f4ede3; color: #6b5d4f; }
+  button.ghost:hover { background: #ece1d1; }
+  button.danger { background: #fff; color: #b3372f; border: 1px solid #eec5c1; }
+  button.danger:hover { background: #fdf1f0; }
+  .err { color: #b3372f; font-size: 14px; margin-top: 8px; min-height: 18px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .report { padding: 16px 20px; }
+  .report-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .code { font-weight: 700; font-size: 15px; }
+  .plan { font-size: 14px; color: #6b5d4f; }
+  .amount { font-weight: 700; font-size: 16px; }
+  .badge {
+    display: inline-block; font-size: 12px; font-weight: 700; padding: 4px 10px;
+    border-radius: 999px; text-transform: capitalize;
+  }
+  .badge.pending { background: #fdf3d7; color: #8a6d1b; }
+  .badge.verified { background: #e2f3e5; color: #2c7a3f; }
+  .badge.rejected { background: #fbe4e2; color: #b3372f; }
+  .meta { font-size: 13px; color: #8a7f72; margin-top: 8px; line-height: 1.6; }
+  .proof-thumb {
+    margin-top: 12px; max-width: 180px; border-radius: 10px; cursor: pointer;
+    border: 1px solid #eadfce; display: block;
+  }
+  .redeem {
+    margin-top: 12px; background: #f4fbf5; border: 1px solid #cfe8d2;
+    border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.5;
+  }
+  .redeem code { font-weight: 700; font-size: 15px; color: #2c7a3f; }
+  .redeem button { padding: 6px 12px; font-size: 13px; margin-left: 8px; }
+  .empty { text-align: center; color: #8a7f72; padding: 32px 0; font-size: 14px; }
+  /* Lightbox bukti */
+  .lightbox {
+    position: fixed; inset: 0; background: rgba(30, 20, 12, .82); z-index: 50;
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 100%; max-height: 88vh; border-radius: 12px; background: #fff; }
+  .lightbox button { position: absolute; top: 16px; right: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🪐</div>
+  <div>
+    <h1>Task AI Admin</h1>
+    <p>Verifikasi pembayaran &amp; kode redeem</p>
+  </div>
+  <div class="spacer"></div>
+  <span class="pill" id="pendingPill" hidden>0 menunggu</span>
+  <button class="ghost" id="logoutBtn" hidden>Keluar</button>
+</header>
+<main>
+  <!-- Layar login PIN -->
+  <div class="card" id="loginCard">
+    <h2>Masuk panel admin</h2>
+    <p class="muted">Masukkan PIN admin. PIN tidak disimpan di perangkat — hanya dipakai selama sesi ini.</p>
+    <input type="password" id="pinInput" placeholder="PIN admin" autocomplete="off" inputmode="numeric">
+    <button id="loginBtn">Masuk</button>
+    <p class="err" id="loginErr"></p>
+  </div>
+
+  <!-- Daftar laporan -->
+  <div id="listView" hidden>
+    <div class="row" style="margin-bottom:14px">
+      <button class="ghost" id="refreshBtn">Muat ulang</button>
+      <span class="muted" id="listInfo"></span>
+    </div>
+    <div id="reports"></div>
+  </div>
+</main>
+
+<!-- Lightbox bukti ukuran penuh -->
+<div class="lightbox" id="lightbox">
+  <button id="lightboxClose">Tutup ✕</button>
+  <img id="lightboxImg" alt="Bukti transfer">
+</div>
+
+<script>
+(function () {
+  var pin = ''; // hanya di memori sesi ini, tidak disimpan
+  var reports = [];
+
+  function $(id) { return document.getElementById(id); }
+  function rupiah(n) {
+    return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+  }
+  function waktuWIB(iso) {
+    try {
+      return new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return iso || '-'; }
+  }
+  function planName(p) { return p === 'astraplus' ? 'Astra Bisnis+' : 'Astra Bisnis'; }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function headers() { return { 'x-admin-pin': pin }; }
+
+  async function api(path, opts) {
+    var res = await fetch(path, opts || {});
+    var data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) {
+      var err = new Error((data && data.error) || 'Gagal memuat.');
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  async function loadReports() {
+    var data = await api('/api/admin-reports', { headers: headers() });
+    reports = Array.isArray(data.reports) ? data.reports : [];
+    $('pendingPill').hidden = false;
+    $('pendingPill').textContent = (data.pendingCount || 0) + ' menunggu';
+    $('listInfo').textContent = reports.length + ' laporan';
+    renderReports();
+  }
+
+  function renderReports() {
+    var box = $('reports');
+    if (!reports.length) {
+      box.innerHTML = '<div class="card empty">Belum ada laporan pembayaran.</div>';
+      return;
+    }
+    box.innerHTML = reports.map(function (r) {
+      var proof = r.proof_uploaded && r.proof_url
+        ? '<img class="proof-thumb" src="' + esc(r.proof_url) + '" alt="Bukti transfer ' + esc(r.report_code) + '" data-proof="' + esc(r.proof_url) + '">'
+        : '<p class="meta">Bukti transfer: belum diunggah.</p>';
+      var redeem = r._redeemCode
+        ? '<div class="redeem">Kode redeem: <code>' + esc(r._redeemCode) + '</code><button data-copy="' + esc(r._redeemCode) + '">Salin kode</button><br><span class="muted">Kirim kode ini ke user. Berlaku untuk paket ' + esc(planName(r.plan)) + '.</span></div>'
+        : '';
+      var actions = r.status === 'pending'
+        ? '<div class="row" style="margin-top:12px"><button data-verify="' + esc(r.id) + '">Verifikasi</button><button class="danger" data-reject="' + esc(r.id) + '">Tolak</button></div>'
+        : '';
+      return '<div class="card report">'
+        + '<div class="report-top"><div><div class="code">' + esc(r.report_code) + '</div>'
+        + '<div class="plan">' + esc(planName(r.plan)) + ' &middot; <span class="amount">' + esc(rupiah(r.amount)) + '</span></div></div>'
+        + '<span class="badge ' + esc(r.status) + '">' + esc(r.status) + '</span></div>'
+        + '<p class="meta">Dilaporkan: ' + esc(waktuWIB(r.created_at)) + '<br>Bukti: ' + (r.proof_uploaded ? 'sudah diunggah' : 'belum diunggah') + '</p>'
+        + proof + redeem + actions
+        + '</div>';
+    }).join('');
+  }
+
+  async function setStatus(id, action, btn) {
+    btn.disabled = true;
+    try {
+      var data = await api('/api/admin-reports', {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, headers()),
+        body: JSON.stringify({ id: id, action: action }),
+      });
+      var r = reports.find(function (x) { return x.id === id; });
+      if (r) {
+        r.status = data.status;
+        if (data.redeemCode) r._redeemCode = data.redeemCode;
+      }
+      await loadReportsKeepRedeem(id);
+    } catch (e) {
+      alert('Gagal: ' + e.message);
+      btn.disabled = false;
+    }
+  }
+
+  // Muat ulang daftar tapi pertahankan kode redeem yang baru dibuat di layar.
+  async function loadReportsKeepRedeem(keepId) {
+    var keep = null;
+    var old = reports.find(function (x) { return x.id === keepId; });
+    if (old && old._redeemCode) keep = old._redeemCode;
+    await loadReports();
+    if (keep) {
+      var r = reports.find(function (x) { return x.id === keepId; });
+      if (r) { r._redeemCode = keep; renderReports(); }
+    }
+  }
+
+  async function login() {
+    var value = $('pinInput').value.trim();
+    if (!value) { $('loginErr').textContent = 'Masukkan PIN dulu.'; return; }
+    $('loginBtn').disabled = true;
+    $('loginErr').textContent = '';
+    pin = value;
+    try {
+      await loadReports();
+      $('loginCard').hidden = true;
+      $('listView').hidden = false;
+      $('logoutBtn').hidden = false;
+    } catch (e) {
+      pin = '';
+      $('loginErr').textContent = e.status === 401 ? 'PIN salah.' : e.message;
+    }
+    $('loginBtn').disabled = false;
+  }
+
+  $('loginBtn').addEventListener('click', login);
+  $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
+  $('refreshBtn').addEventListener('click', function () {
+    loadReports().catch(function (e) { alert('Gagal memuat: ' + e.message); });
+  });
+  $('logoutBtn').addEventListener('click', function () {
+    pin = ''; reports = [];
+    $('pinInput').value = '';
+    $('loginCard').hidden = false;
+    $('listView').hidden = true;
+    $('logoutBtn').hidden = true;
+    $('pendingPill').hidden = true;
+  });
+
+  // Delegasi klik: lihat bukti, verifikasi, tolak, salin kode.
+  $('reports').addEventListener('click', function (e) {
+    var t = e.target;
+    var img = t.closest ? t.closest('[data-proof]') : null;
+    if (img) {
+      $('lightboxImg').src = img.getAttribute('data-proof');
+      $('lightbox').classList.add('open');
+      return;
+    }
+    var copyBtn = t.closest ? t.closest('[data-copy]') : null;
+    if (copyBtn) {
+      var code = copyBtn.getAttribute('data-copy');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(function () {
+          copyBtn.textContent = 'Tersalin ✓';
+          setTimeout(function () { copyBtn.textContent = 'Salin kode'; }, 1500);
+        });
+      }
+      return;
+    }
+    var vBtn = t.closest ? t.closest('[data-verify]') : null;
+    if (vBtn) { setStatus(vBtn.getAttribute('data-verify'), 'verify', vBtn); return; }
+    var rBtn = t.closest ? t.closest('[data-reject]') : null;
+    if (rBtn) {
+      if (confirm('Tolak laporan ini?')) setStatus(rBtn.getAttribute('data-reject'), 'reject', rBtn);
+    }
+  });
+  $('lightbox').addEventListener('click', function (e) {
+    if (e.target.id === 'lightbox' || e.target.id === 'lightboxClose') {
+      $('lightbox').classList.remove('open');
+      $('lightboxImg').src = '';
+    }
+  });
+})();
+</script>
+</body>
+</html>

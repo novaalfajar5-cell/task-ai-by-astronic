@@ -1,0 +1,20 @@
+{
+  "name": "task-ai-deploy",
+  "version": "1.0.0",
+  "description": "",
+  "main": "sw.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "docx": "^9.16.1",
+    "mammoth": "^1.13.0",
+    "pdf-parse": "^1.1.1",
+    "pptxgenjs": "^4.0.1",
+    "xlsx": "^0.18.5"
+  }
+}
